@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Crystal Tap</title>
+<!-- Обязательный скрипт Telegram Mini Apps -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0d0f1a; --card:#1a1d2e; --card2:#262a45; --text:#fff; --muted:#8b90b0;
+  --accent:#7c5cff; --accent2:#22d3ee; --gold:#ffcc4d; --green:#3ddc84; --red:#ff5c7a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{background:radial-gradient(120% 60% at 50% 0%,#1b1640 0%,var(--bg) 60%)}
+#app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+.screen{flex:1;overflow-y:auto;padding:16px 16px 104px;display:none}
+.screen.active{display:block}
+#tap.active{display:flex;flex-direction:column}
+h2{font-size:22px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.ico{width:1em;height:1em;flex-shrink:0;vertical-align:-0.12em}
+
+/* ---------- Верх: игрок и уровень ---------- */
+.top{display:flex;align-items:center;gap:12px}
+.avatar{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;font-size:18px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvl-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:2px}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .3s}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{background:var(--card);border-radius:14px;padding:8px 6px;text-align:center}
+.stat small{display:block;font-size:10px;color:var(--muted);margin-bottom:3px}
+.stat b{font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.stat b.pos{color:var(--green)}
+
+.balance{display:flex;justify-content:center;align-items:center;gap:10px;font-size:clamp(30px,10vw,42px);font-weight:800;margin-top:18px;letter-spacing:-.5px}
+.balance .ico{width:38px;height:38px}
+
+/* ---------- Монета ---------- */
+.coin-wrap{flex:1;display:grid;place-items:center;position:relative;min-height:240px}
+.glow{position:absolute;width:85%;max-width:360px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.4),transparent 65%);pointer-events:none;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06);opacity:.8}}
+.coin{width:min(74vw,290px);aspect-ratio:1;border-radius:50%;cursor:pointer;transition:transform .1s ease-out;touch-action:none;filter:drop-shadow(0 10px 40px rgba(124,92,255,.55));position:relative;z-index:1}
+.coin svg{width:100%;height:100%;pointer-events:none;display:block}
+.coin.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.float{position:absolute;z-index:2;font-size:34px;font-weight:800;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 2px 12px rgba(124,92,255,.9);animation:up .9s ease-out forwards}
+@keyframes up{to{transform:translate(-50%,-190%);opacity:0}}
+
+.energy-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.energy{flex:1}
+.energy-top{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+.energy .bar>i{background:linear-gradient(90deg,var(--gold),#ff9f43)}
+.btn{background:var(--card);border:0;color:#fff;padding:11px 16px;border-radius:14px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#5b3df5);width:100%;padding:15px;font-size:16px}
+.btn.primary:disabled{background:var(--card2);color:var(--muted)}
+.btn.small{padding:8px 12px;font-size:13px;border-radius:12px}
+.btn.ghost{background:var(--card2)}
+
+/* ---------- Нижнее меню ---------- */
+.nav{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:rgba(26,29,46,.95);backdrop-filter:blur(10px);border-radius:22px;padding:6px;gap:4px;z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.nav button{background:none;border:0;color:var(--muted);padding:8px 0;border-radius:16px;font-size:11px;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative}
+.nav button span{font-size:21px;line-height:1}
+.nav button.active{background:var(--card2);color:#fff}
+.dot{position:absolute;top:6px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--red);display:none}
+.dot.on{display:block}
+
+/* ---------- Майнинг ---------- */
+.mine-head{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.mine-head small{color:var(--muted);font-size:11px;display:block}
+.mine-head b{display:inline-flex;align-items:center;gap:5px;font-size:17px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border-radius:18px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:8px;border:1px solid transparent;transition:transform .1s}
+.card:active{transform:scale(.97)}
+.card.can{border-color:rgba(124,92,255,.45)}
+.card.locked{opacity:.45}
+.card .c-top{display:flex;gap:10px;align-items:center}
+.card .c-ico{width:44px;height:44px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:24px;flex-shrink:0}
+.card .c-name{font-weight:700;font-size:13px;line-height:1.2}
+.card .c-inc{font-size:11px;color:var(--muted);margin-top:2px}
+.card .c-inc b{color:var(--green)}
+.card .c-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--card2);padding-top:8px;font-size:12px}
+.card .c-foot .lv{color:var(--muted)}
+.card .c-foot .cost{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.card .c-foot .cost.no{color:var(--muted)}
+
+/* ---------- Списки (задания, друзья, бусты) ---------- */
+.list{display:flex;flex-direction:column;gap:10px}
+.row{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.row .r-ico{width:42px;height:42px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:22px;flex-shrink:0}
+.row .r-body{flex:1;min-width:0}
+.row .r-body b{display:block;font-size:14px}
+.row .r-body small{color:var(--muted);font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.row .done{color:var(--green);font-size:22px}
+.section-title{font-size:15px;font-weight:700;margin:20px 0 10px}
+.hero{text-align:center;padding:8px 0 18px}
+.hero .big{font-size:64px;line-height:1;margin-bottom:8px}
+.empty{color:var(--muted);text-align:center;font-size:13px;padding:24px 12px;background:var(--card);border-radius:16px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.day{background:var(--card2);border-radius:10px;padding:6px 2px;text-align:center;font-size:10px;color:var(--muted)}
+.day b{display:block;color:#fff;font-size:11px;margin-top:2px}
+.day.got{background:rgba(61,220,132,.18);color:var(--green)}
+.day.now{outline:2px solid var(--accent)}
+
+/* ---------- Нижняя шторка и уведомления ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.overlay.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:26px 26px 0 0;padding:28px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;position:relative;animation:slide .25s ease-out;border-top:1px solid var(--card2)}
+@keyframes slide{from{transform:translateY(100%)}}
+.sheet .x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;background:var(--card2);border:0;color:var(--muted);font-size:16px;cursor:pointer}
+.sheet .s-ico{font-size:64px;line-height:1;margin-bottom:12px}
+.sheet h3{font-size:22px;margin-bottom:8px}
+.sheet p{color:var(--muted);font-size:14px;margin-bottom:12px;line-height:1.4}
+.sheet .s-val{display:inline-flex;align-items:center;gap:8px;font-size:26px;font-weight:800;margin:6px 0 18px}
+.sheet .s-val .ico{width:28px;height:28px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-120%);background:var(--card2);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;z-index:60;transition:transform .3s;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90%;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- Иконка кристальной монеты, используется везде через <use> -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="cg" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#b8a6ff"/><stop offset=".55" stop-color="#7c5cff"/><stop offset="1" stop-color="#3a1fa3"/>
+    </radialGradient>
+  </defs>
+  <symbol id="coinIcon" viewBox="0 0 40 40">
+    <circle cx="20" cy="20" r="19" fill="url(#cg)"/>
+    <circle cx="20" cy="20" r="15.5" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>
+    <polygon points="11,17 15,12 25,12 29,17" fill="#cffafe"/>
+    <polygon points="11,17 20,29 20,17" fill="#22d3ee"/>
+    <polygon points="20,17 20,29 29,17" fill="#0e9fbf"/>
+  </symbol>
+</svg>
+
+<div id="app">
+
+  <!-- ===== ЭКРАН: ТАП ===== -->
+  <section class="screen active" id="tap">
+    <div class="top">
+      <div class="avatar" id="avatar">И</div>
+      <div class="who">
+        <b id="userName">Игрок</b>
+        <div class="lvl-row"><span id="lvlName">Новичок</span><span id="lvlNum">1/10</span></div>
+        <div class="bar"><i id="lvlBar"></i></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><small>За тап</small><b class="pos" id="stTap">+1</b></div>
+      <div class="stat"><small>До уровня</small><b id="stNext">5K</b></div>
+      <div class="stat"><small>Доход в час</small><b id="stPph"><svg class="ico"><use href="#coinIcon"/></svg>+0</b></div>
+    </div>
+
+    <div class="balance"><svg class="ico"><use href="#coinIcon"/></svg><span id="balance">0</span></div>
+
+    <div class="coin-wrap" id="coinWrap">
+      <div class="glow"></div>
+      <div class="coin" id="coin">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <radialGradient id="bigG" cx="35%" cy="28%" r="80%">
+              <stop offset="0" stop-color="#c4b5ff"/><stop offset=".5" stop-color="#7c5cff"/><stop offset="1" stop-color="#2e1590"/>
+            </radialGradient>
+            <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e9e3ff"/><stop offset="1" stop-color="#4b2bd6"/>
+            </linearGradient>
+          </defs>
+          <circle cx="100" cy="100" r="98" fill="url(#rim)"/>
+          <circle cx="100" cy="100" r="90" fill="url(#bigG)"/>
+          <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-dasharray="4 6"/>
+          <!-- Кристалл -->
+          <polygon points="46,84 72,54 128,54 154,84" fill="#a5f3fc"/>
+          <polygon points="72,54 100,84 128,54" fill="#ecfeff"/>
+          <polygon points="46,84 72,54 78,84" fill="#67e8f9"/>
+          <polygon points="154,84 128,54 122,84" fill="#5fd8ec"/>
+          <polygon points="46,84 100,152 100,84" fill="#22d3ee"/>
+          <polygon points="100,84 100,152 154,84" fill="#0891b2"/>
+          <polygon points="78,84 100,152 122,84" fill="#67e8f9" opacity=".55"/>
+          <polygon points="46,84 154,84 100,152" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+          <ellipse cx="74" cy="62" rx="16" ry="5" fill="#fff" opacity=".55" transform="rotate(-20 74 62)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="energy-row">
+      <div class="energy">
+        <div class="energy-top">⚡ <span id="energy">1000</span><span style="color:var(--muted);font-weight:500">/ <span id="energyMax">1000</span></span></div>
+        <div class="bar"><i id="energyBar" style="width:100%"></i></div>
+      </div>
+      <button class="btn" id="boostBtn">🚀 Буст</button>
+    </div>
+  </section>
+
+  <!-- ===== ЭКРАН: МАЙНИНГ ===== -->
+  <section class="screen" id="mine">
+    <h2>Майнинг</h2>
+    <div class="sub">Покупай улучшения — они приносят кристаллы, даже когда ты не в игре (до 3 часов).</div>
+    <div class="mine-head">
+      <div><small>Баланс</small><b><svg class="ico"><use href="#coinIcon"/></svg><span id="mBal">0</span></b></div>
+      <div style="text-align:right"><small>Доход в час</small><b style="color:var(--green)">+<span id="mPph">0</span></b></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- ===== ЭКРАН: ДРУЗЬЯ ===== -->
+  <section class="screen" id="friends">
+    <div class="hero">
+      <div class="big">👥</div>
+      <h2>Приглашай друзей</h2>
+      <div class="sub" style="margin:0">Ты и твой друг получите бонус</div>
+    </div>
+    <div class="list">
+      <div class="row">
+        <div class="r-ico">🎁</div>
+        <div class="r-body"><b>Пригласи друга</b><small><svg class="ico"><use href="#coinIcon"/></svg>+5 000 тебе и другу</small></div>
+      </div>
+      <div class="row">
+        <div class="r-ico">⭐</div>
+        <div class="r-body"><b>Друг с Telegram Premium</b><small><svg class="ico"><use href="#coinIcon"/></svg>+25 000 тебе и другу</small></div>
+      </div>
+    </div>
+    <div class="section-title">Твои друзья</div>
+    <div class="empty" id="friendsList">Пока никого нет.<br>Отправь ссылку — друзья появятся здесь.</div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn primary" id="inviteBtn" style="flex:1">Пригласить друга</button>
+      <button class="btn ghost" id="copyBtn" style="width:56px;font-size:20px">📋</button>
+    </div>
+  </section>
+
+  <!-- ===== ЭКРАН: ЗАДАНИЯ ===== -->
+  <section class="screen" id="earn">
+    <div class="hero">
+      <div class="big">💰</div>
+      <h2>Заработай больше</h2>
+    </div>
+    <div class="section-title" style="margin-top:0">Ежедневная награда</div>
+    <div class="row" id="dailyRow" style="cursor:pointer">
+      <div class="r-ico">📅</div>
+      <div class="r-body"><b>Забрать награду</b><small id="dailySub">День 1</small></div>
+      <span id="dailyState"></span>
+    </div>
+    <div class="section-title">Задания</div>
+    <div class="list" id="tasks"></div>
+  </section>
+
+  <nav class="nav">
+    <button class="active" data-go="tap"><span>💎</span>Тап</button>
+    <button data-go="mine"><span>⛏️</span>Майнинг</button>
+    <button data-go="friends"><span>👥</span>Друзья</button>
+    <button data-go="earn"><span>🎁</span>Задания<i class="dot" id="earnDot"></i></button>
+  </nav>
+</div>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+   НАСТРОЙКИ — поменяй под себя
+   ===================================================== */
+const CONFIG = {
+  botUsername: 'YOUR_BOT_USERNAME', // имя бота без @
+  appShortName: 'app',              // short name мини-приложения из BotFather (/newapp)
+  channelUrl: 'https://t.me/telegram', // ссылка на твой канал для задания
+  energyRegen: 3,                   // энергии в секунду
+  offlineHours: 3,                  // сколько часов копится пассивный доход
+};
+
+const LEVELS = [
+  {name:'Новичок',   need:0},
+  {name:'Искатель',  need:5000},
+  {name:'Старатель', need:25000},
+  {name:'Геолог',    need:100000},
+  {name:'Инженер',   need:500000},
+  {name:'Магнат',    need:2000000},
+  {name:'Барон',     need:10000000},
+  {name:'Олигарх',   need:50000000},
+  {name:'Легенда',   need:250000000},
+  {name:'Император', need:1000000000},
+];
+
+// Карточки майнинга: base — цена 1-го уровня, pph — доход в час за 1-й уровень, req — нужный уровень игрока
+const CARDS = [
+  {id:'pickaxe', name:'Кирка',            icon:'⛏️', base:100,    pph:10,    req:0},
+  {id:'cart',    name:'Вагонетка',        icon:'🛒', base:400,    pph:35,    req:0},
+  {id:'drone',   name:'Дрон-разведчик',   icon:'🛸', base:1500,   pph:110,   req:1},
+  {id:'lab',     name:'Лаборатория',      icon:'🧪', base:5000,   pph:320,   req:1},
+  {id:'rocket',  name:'Ракета',           icon:'🚀', base:15000,  pph:850,   req:2},
+  {id:'reactor', name:'Реактор',          icon:'⚛️', base:50000,  pph:2400,  req:3},
+  {id:'moon',    name:'Станция на Луне',  icon:'🌙', base:150000, pph:6500,  req:4},
+  {id:'ai',      name:'ИИ-майнер',        icon:'🤖', base:500000, pph:18000, req:5},
+];
+
+const DAILY = [500, 1000, 2500, 5000, 15000, 25000, 100000, 500000, 1000000, 5000000];
+
+const TASKS = [
+  {id:'channel', icon:'📢', title:'Подпишись на канал', reward:5000,  type:'link', url:CONFIG.channelUrl},
+  {id:'share',   icon:'📤', title:'Поделись с друзьями', reward:2500, type:'share'},
+  {id:'taps1k',  icon:'👆', title:'Сделай 1 000 тапов',  reward:10000, type:'goal', goal:()=>S.taps>=1000, progress:()=>`${fmt(Math.min(S.taps,1000))}/1 000`},
+  {id:'card5',   icon:'⛏️', title:'Купи 5 улучшений',    reward:15000, type:'goal', goal:()=>totalCardLevels()>=5, progress:()=>`${Math.min(totalCardLevels(),5)}/5`},
+];
+
+/* =====================================================
+   TELEGRAM
+   ===================================================== */
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const tgv = v => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v));
+const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {id:0, first_name:'Игрок'};
+const startParam = tg && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : null;
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tgv('6.1')) { try { tg.setHeaderColor('#0d0f1a'); tg.setBackgroundColor('#0d0f1a'); } catch(e){} }
+  if (tgv('7.7') && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); // чтобы свайп по монете не закрывал приложение
+}
+function haptic(type){
+  if (!tgv('6.1') || !tg.HapticFeedback) return;
+  try {
+    if (type==='success'||type==='error'||type==='warning') tg.HapticFeedback.notificationOccurred(type);
+    else tg.HapticFeedback.impactOccurred(type||'light');
+  } catch(e){}
+}
+function openLink(url){
+  if (tg && url.startsWith('https://t.me/')) tg.openTelegramLink(url);
+  else if (tg) tg.openLink(url);
+  else window.open(url,'_blank');
+}
+const inviteLink = () => `https://t.me/${CONFIG.botUsername}/${CONFIG.appShortName}?startapp=ref_${user.id}`;
+
+/* =====================================================
+   СОСТОЯНИЕ И СОХРАНЕНИЕ
+   ===================================================== */
+const KEY = 'crystal_state_v1';
+const LKEY = KEY + '_' + user.id;
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const defaults = () => ({
+  balance:0, total:0, taps:0, tapLevel:1, energyLevel:1, energy:1000,
+  cards:{}, tasks:{}, daily:{streak:0,last:''}, refills:{day:'',used:0},
+  refApplied:false, lastSeen:Date.now(),
+});
+let S = defaults();
+
+const cloudOK = () => tgv('6.9') && tg.CloudStorage;
+function save(){
+  S.lastSeen = Date.now();
+  const json = JSON.stringify(S);
+  try { localStorage.setItem(LKEY, json); } catch(e){}
+  if (cloudOK()) { try { tg.CloudStorage.setItem(KEY, json); } catch(e){} }
+}
+function load(cb){
+  let done=false, local=null;
+  try { local = localStorage.getItem(LKEY); } catch(e){}
+  const parse = r => { try { return r ? JSON.parse(r) : null; } catch(e){ return null; } };
+  const finish = cloudRaw => {
+    if (done) return; done = true;
+    const a = parse(cloudRaw), b = parse(local);
+    // берём более свежее сохранение
+    cb(a && b ? (a.lastSeen >= b.lastSeen ? a : b) : (a || b));
+  };
+  if (cloudOK()) {
+    tg.CloudStorage.getItem(KEY, (err, val) => finish(err ? null : val));
+    setTimeout(() => finish(null), 1500);
+  } else finish(null);
+}
+let saveTimer=null;
+const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); };
+
+/* =====================================================
+   ИГРОВАЯ ЛОГИКА
+   ===================================================== */
+const perTap = () => S.tapLevel;
+const maxEnergy = () => 1000 + (S.energyLevel-1)*500;
+const cardLvl = c => S.cards[c.id] || 0;
+const cardIncome = (c,l) => l<=0 ? 0 : Math.round(c.pph * l * (1 + 0.15*(l-1)));
+const cardCost = (c,l) => Math.round(c.base * Math.pow(1.55, l));
+const pph = () => CARDS.reduce((s,c)=>s+cardIncome(c,cardLvl(c)),0);
+const totalCardLevels = () => CARDS.reduce((s,c)=>s+cardLvl(c),0);
+const level = () => { let i=0; LEVELS.forEach((L,k)=>{ if(S.total>=L.need) i=k; }); return i; };
+const tapCost = () => 1000 * Math.pow(2, S.tapLevel-1);
+const energyCost = () => 1000 * Math.pow(2, S.energyLevel-1);
+
+let shownLevel = 0;
+function earn(n){
+  S.balance += n; S.total += n;
+  const l = level();
+  if (l > shownLevel) { shownLevel = l; haptic('success'); toast(`🎉 Новый уровень: ${LEVELS[l].name}!`); }
+}
+function spend(n){ if (S.balance < n) return false; S.balance -= n; return true; }
+
+/* =====================================================
+   ФОРМАТИРОВАНИЕ И UI-ПОМОЩНИКИ
+   ===================================================== */
+const $ = id => document.getElementById(id);
+const COIN = '<svg class="ico"><use href="#coinIcon"/></svg>';
+function fmt(n){
+  n = Math.floor(n);
+  if (n < 100000) return n.toLocaleString('ru-RU');
+  for (const [v,s] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]) if (n>=v) return (+(n/v).toFixed(n/v<100?2:1))+s;
+}
+const fmtBig = n => n < 1e8 ? Math.floor(n).toLocaleString('ru-RU') : fmt(n);
+
+let toastTimer;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function sheet({icon,title,text,value,btn,disabled,onAction}){
+  $('sheet').innerHTML = `
+    <button class="x" onclick="closeSheet()">✕</button>
+    <div class="s-ico">${icon}</div>
+    <h3>${title}</h3>
+    ${text?`<p>${text}</p>`:''}
+    ${value!=null?`<div class="s-val">${COIN}${value}</div>`:''}
+    <button class="btn primary" id="sheetBtn" ${disabled?'disabled':''}>${btn||'Отлично!'}</button>`;
+  $('overlay').classList.add('show');
+  $('sheetBtn').onclick = () => { if (onAction) onAction(); else closeSheet(); };
+}
+function closeSheet(){ $('overlay').classList.remove('show'); }
+$('overlay').addEventListener('click', e => { if (e.target.id==='overlay') closeSheet(); });
+
+/* =====================================================
+   ОТРИСОВКА
+   ===================================================== */
+function renderTap(){
+  const l = level(), cur = LEVELS[l], nxt = LEVELS[l+1];
+  $('lvlName').textContent = cur.name;
+  $('lvlNum').textContent = `${l+1}/${LEVELS.length}`;
+  $('lvlBar').style.width = nxt ? Math.min(100,(S.total-cur.need)/(nxt.need-cur.need)*100)+'%' : '100%';
+  $('stTap').textContent = '+' + perTap();
+  $('stNext').textContent = nxt ? fmt(nxt.need - S.total) : 'MAX';
+  $('stPph').innerHTML = COIN + '+' + fmt(pph());
+  $('balance').textContent = fmtBig(S.balance);
+  $('energy').textContent = Math.floor(S.energy);
+  $('energyMax').textContent = maxEnergy();
+  $('energyBar').style.width = (S.energy/maxEnergy()*100)+'%';
+  $('earnDot').classList.toggle('on', S.daily.last !== today());
+}
+
+function renderMine(){
+  $('mBal').textContent = fmtBig(S.balance);
+  $('mPph').textContent = fmt(pph());
+  const pl = level();
+  $('cards').innerHTML = CARDS.map(c => {
+    const l = cardLvl(c), cost = cardCost(c,l), gain = cardIncome(c,l+1)-cardIncome(c,l);
+    const locked = pl < c.req, can = !locked && S.balance >= cost;
+    return `<div class="card ${locked?'locked':''} ${can?'can':''}" data-card="${c.id}">
+      <div class="c-top"><div class="c-ico">${locked?'🔒':c.icon}</div>
+        <div><div class="c-name">${c.name}</div><div class="c-inc">в час <b>+${fmt(gain)}</b></div></div></div>
+      <div class="c-foot"><span class="lv">ур. ${l}</span>
+        ${locked?`<span class="cost no">ур. игрока ${c.req+1}</span>`:`<span class="cost ${can?'':'no'}">${COIN}${fmt(cost)}</span>`}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderEarn(){
+  const t = today(), claimed = S.daily.last === t;
+  const next = nextStreak();
+  $('dailySub').innerHTML = claimed ? `Возвращайся завтра · серия ${S.daily.streak} дн.` : `День ${next} · ${COIN}+${fmt(DAILY[Math.min(next-1,DAILY.length-1)])}`;
+  $('dailyState').innerHTML = claimed ? '<span class="done">✓</span>' : '<span class="btn small">Забрать</span>';
+  $('tasks').innerHTML = TASKS.map(task => {
+    const st = S.tasks[task.id];
+    let action;
+    if (st==='done') action = '<span class="done">✓</span>';
+    else if (task.type==='goal') action = `<span class="btn small ${task.goal()?'':'ghost'}">${task.goal()?'Забрать':task.progress()}</span>`;
+    else action = `<span class="btn small">${st==='opened'?'Проверить':'Начать'}</span>`;
+    return `<div class="row" data-task="${task.id}" style="cursor:pointer">
+      <div class="r-ico">${task.icon}</div>
+      <div class="r-body"><b>${task.title}</b><small>${COIN}+${fmt(task.reward)}</small></div>${action}</div>`;
+  }).join('');
+}
+
+let current = 'tap';
+function go(screen){
+  current = screen;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===screen));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.go===screen));
+  if (screen==='mine') renderMine();
+  if (screen==='earn') renderEarn();
+  haptic('light');
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.go));
+
+/* =====================================================
+   ТАП ПО МОНЕТЕ
+   ===================================================== */
+const coin = $('coin'), wrap = $('coinWrap');
+let tiltTimer;
+coin.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const t = perTap();
+  if (S.energy < t) {
+    coin.classList.remove('shake'); void coin.offsetWidth; coin.classList.add('shake');
+    haptic('error'); toast('⚡ Энергия закончилась — подожди или используй буст');
+    return;
+  }
+  S.energy -= t; S.taps++; earn(t);
+
+  // всплывающее +N
+  const wr = wrap.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float'; f.textContent = '+' + t;
+  f.style.left = (e.clientX - wr.left) + 'px';
+  f.style.top = (e.clientY - wr.top) + 'px';
+  wrap.appendChild(f); setTimeout(()=>f.remove(), 900);
+
+  // наклон монеты в сторону нажатия
+  const r = coin.getBoundingClientRect();
+  const dx = (e.clientX-(r.left+r.width/2))/(r.width/2), dy = (e.clientY-(r.top+r.height/2))/(r.height/2);
+  coin.style.transform = `perspective(700px) rotateX(${-dy*14}deg) rotateY(${dx*14}deg) scale(.96)`;
+  clearTimeout(tiltTimer); tiltTimer = setTimeout(()=>coin.style.transform='', 110);
+
+  haptic('light');
+  renderTap(); scheduleSave();
+});
+coin.addEventListener('contextmenu', e => e.preventDefault());
+
+/* =====================================================
+   БУСТЫ
+   ===================================================== */
+$('boostBtn').onclick = () => {
+  if (S.refills.day !== today()) S.refills = {day:today(), used:0};
+  const left = 6 - S.refills.used;
+  $('sheet').innerHTML = `
+    <button class="x" onclick="closeSheet()">✕</button>
+    <div class="s-ico">🚀</div><h3>Бусты</h3>
+    <div class="list" style="text-align:left;margin-top:14px">
+      <div class="row" id="bRefill" style="cursor:pointer;background:var(--card2)">
+        <div class="r-ico" style="background:var(--card)">⚡</div>
+        <div class="r-body"><b>Полная энергия</b><small>Бесплатно · осталось ${left}/6 сегодня</small></div></div>
+      <div class="row" id="bTap" style="cursor:pointer;background:var(--card2)">
+        <div class="r-ico" style="background:var(--card)">👆</div>
+        <div class="r-body"><b>Мульти-тап · ур. ${S.tapLevel}</b><small>${COIN}${fmt(tapCost())} · +1 за тап</small></div></div>
+      <div class="row" id="bEnergy" style="cursor:pointer;background:var(--card2)">
+        <div class="r-ico" style="background:var(--card)">🔋</div>
+        <div class="r-body"><b>Лимит энергии · ур. ${S.energyLevel}</b><small>${COIN}${fmt(energyCost())} · +500 энергии</small></div></div>
+    </div>`;
+  $('overlay').classList.add('show');
+  $('bRefill').onclick = () => {
+    if (left <= 0) { haptic('error'); return toast('Лимит на сегодня исчерпан'); }
+    S.refills.used++; S.energy = maxEnergy(); haptic('success'); toast('⚡ Энергия восстановлена'); closeSheet(); renderTap(); save();
+  };
+  $('bTap').onclick = () => {
+    if (!spend(tapCost())) { haptic('error'); return toast('Не хватает кристаллов'); }
+    S.tapLevel++; haptic('success'); toast(`👆 Теперь +${perTap()} за тап`); closeSheet(); renderTap(); save();
+  };
+  $('bEnergy').onclick = () => {
+    if (!spend(energyCost())) { haptic('error'); return toast('Не хватает кристаллов'); }
+    S.energyLevel++; haptic('success'); toast(`🔋 Лимит энергии: ${maxEnergy()}`); closeSheet(); renderTap(); save();
+  };
+};
+
+/* =====================================================
+   ПОКУПКА КАРТОЧЕК
+   ===================================================== */
+$('cards').addEventListener('click', e => {
+  const el = e.target.closest('[data-card]'); if (!el) return;
+  const c = CARDS.find(x=>x.id===el.dataset.card);
+  if (level() < c.req) { haptic('error'); return toast(`🔒 Откроется на уровне ${c.req+1}`); }
+  const l = cardLvl(c), cost = cardCost(c,l), gain = cardIncome(c,l+1)-cardIncome(c,l);
+  const can = S.balance >= cost;
+  sheet({
+    icon:c.icon, title:c.name,
+    text:`Уровень ${l} → ${l+1}<br>Доход в час: <b style="color:var(--green)">+${fmt(gain)}</b>`,
+    value:fmt(cost), btn: can ? 'Купить' : 'Недостаточно кристаллов', disabled:!can,
+    onAction:() => {
+      if (!spend(cost)) return;
+      S.cards[c.id] = l+1; haptic('success'); toast(`${c.icon} ${c.name} — ур. ${l+1}`);
+      closeSheet(); renderMine(); renderTap(); save();
+    }
+  });
+});
+
+/* =====================================================
+   ЕЖЕДНЕВНАЯ НАГРАДА И ЗАДАНИЯ
+   ===================================================== */
+function daysBetween(a,b){ return Math.round((Date.parse(b)-Date.parse(a))/864e5); }
+function nextStreak(){
+  if (!S.daily.last) return 1;
+  return daysBetween(S.daily.last, today())===1 ? S.daily.streak+1 : (S.daily.last===today() ? S.daily.streak : 1);
+}
+$('dailyRow').onclick = () => {
+  const t = today(), claimed = S.daily.last === t, ns = nextStreak();
+  const cells = DAILY.map((v,i)=>`<div class="day ${i<(claimed?S.daily.streak:ns-1)?'got':''} ${!claimed&&i===Math.min(ns-1,DAILY.length-1)?'now':''}">День ${i+1}<b>${fmt(v)}</b></div>`).join('');
+  $('sheet').innerHTML = `
+    <button class="x" onclick="closeSheet()">✕</button>
+    <div class="s-ico">📅</div><h3>Ежедневная награда</h3>
+    <p>Заходи каждый день. Пропустишь день — серия начнётся заново.</p>
+    <div class="days">${cells}</div>
+    <button class="btn primary" id="sheetBtn" style="margin-top:18px" ${claimed?'disabled':''}>${claimed?'Возвращайся завтра':'Забрать'}</button>`;
+  $('overlay').classList.add('show');
+  $('sheetBtn').onclick = () => {
+    if (S.daily.last === t) return;
+    const reward = DAILY[Math.min(ns-1, DAILY.length-1)];
+    S.daily = {streak:ns, last:t}; earn(reward);
+    haptic('success'); toast(`🎁 +${fmt(reward)} кристаллов`);
+    closeSheet(); renderEarn(); renderTap(); save();
+  };
+};
+
+$('tasks').addEventListener('click', e => {
+  const el = e.target.closest('[data-task]'); if (!el) return;
+  const task = TASKS.find(x=>x.id===el.dataset.task);
+  if (S.tasks[task.id]==='done') return;
+  const complete = () => {
+    S.tasks[task.id]='done'; earn(task.reward); haptic('success');
+    toast(`✅ +${fmt(task.reward)} кристаллов`); renderEarn(); renderTap(); save();
+  };
+  if (task.type==='goal') {
+    if (task.goal()) complete(); else { haptic('warning'); toast(`Прогресс: ${task.progress()}`); }
+  } else if (S.tasks[task.id]==='opened') {
+    // ВНИМАНИЕ: настоящая проверка подписки требует сервера (метод Bot API getChatMember)
+    complete();
+  } else {
+    if (task.type==='link') openLink(task.url); else shareInvite();
+    S.tasks[task.id]='opened'; renderEarn(); save();
+  }
+});
+
+/* =====================================================
+   ДРУЗЬЯ
+   ===================================================== */
+function shareInvite(){
+  const text = 'Добывай кристаллы вместе со мной! 💎 +5 000 на старт';
+  const url = `https://t.me/share/url?url=${encodeURIComponent(inviteLink())}&text=${encodeURIComponent(text)}`;
+  openLink(url);
+}
+$('inviteBtn').onclick = shareInvite;
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(inviteLink()); toast('🔗 Ссылка скопирована'); haptic('success'); }
+  catch(e){ toast(inviteLink()); }
+};
+
+/* =====================================================
+   ИГРОВОЙ ЦИКЛ
+   ===================================================== */
+let lastTick = performance.now(), mineTick = 0;
+setInterval(() => {
+  const now = performance.now();
+  const dt = Math.min((now-lastTick)/1000, CONFIG.offlineHours*3600); lastTick = now;
+  S.energy = Math.min(maxEnergy(), S.energy + CONFIG.energyRegen*dt);
+  const p = pph(); if (p>0) earn(p/3600*dt);
+  renderTap();
+  if (current==='mine' && ++mineTick % 5 === 0) renderMine();
+}, 200);
+setInterval(save, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', save);
+
+/* =====================================================
+   СТАРТ
+   ===================================================== */
+$('userName').textContent = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+$('avatar').textContent = (user.first_name||'И')[0].toUpperCase();
+
+load(saved => {
+  S = Object.assign(defaults(), saved || {});
+  shownLevel = level();
+
+  // Пассивный доход, пока игрока не было
+  const away = Math.min((Date.now()-S.lastSeen)/1000, CONFIG.offlineHours*3600);
+  S.energy = Math.min(maxEnergy(), S.energy + CONFIG.energyRegen*Math.max(0,away));
+  const offline = pph()/3600*Math.max(0,away);
+  if (offline >= 1) {
+    earn(offline);
+    sheet({icon:'⛏️', title:'Шахта не спала', text:'Пока тебя не было, твои улучшения добыли:', value:fmt(offline), btn:'Забрать'});
+  }
+
+  // Бонус за переход по реферальной ссылке (демо; в реальности засчитывается на сервере)
+  if (!saved && startParam && startParam.startsWith('ref_') && startParam !== 'ref_'+user.id && !S.refApplied) {
+    S.refApplied = true; earn(5000);
+    sheet({icon:'🎁', title:'Добро пожаловать!', text:'Тебя пригласил друг — держи стартовый бонус:', value:'5 000', btn:'Начать добычу'});
+  }
+
+  renderTap(); save();
+});
+</script>
+</body>
+</html>
