@@ -106,6 +106,22 @@ h2{font-size:27px;font-weight:850;letter-spacing:-.5px;margin-bottom:4px}
 .mine-head small{color:var(--muted);font-size:11px;display:block;font-weight:600}
 .mine-head b{display:inline-flex;align-items:center;gap:5px;font-size:18px;font-weight:850}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msec{font-weight:800;font-size:15px;margin:2px 2px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.msec small{color:var(--muted);font-size:12px;font-weight:600}
+.ups{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.up{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;cursor:pointer;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(150,90,255,.16),rgba(255,181,71,.07));border:1px solid rgba(190,150,255,.22);transition:transform .12s,border-color .2s,box-shadow .2s}
+.up:active{transform:scale(.985)}
+.up.can{border-color:rgba(255,204,77,.55);box-shadow:0 8px 24px rgba(255,170,40,.13)}
+.up.can::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,220,120,.12) 50%,transparent 70%);transform:translateX(-100%);animation:shine 3.2s ease-in-out infinite;pointer-events:none}
+.up.locked{opacity:.45;filter:grayscale(.5)}
+.up .u-ico{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);display:grid;place-items:center;font-size:24px;flex-shrink:0}
+.up .u-body{flex:1;min-width:0}
+.up .u-name{font-weight:750;font-size:14px;line-height:1.25}
+.up .u-name .lv{display:inline-block;white-space:nowrap;margin-left:6px;vertical-align:1px;color:var(--muted);background:rgba(255,255,255,.07);padding:1px 7px;border-radius:99px;font-size:11px;font-weight:650}
+.up .u-eff{font-size:12px;color:var(--muted);margin-top:3px}
+.up .u-eff b{color:var(--green)}
+.up .u-cost{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:13px;white-space:nowrap}
+.up .u-cost.no{color:var(--muted)}
 .card{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:20px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:9px;transition:transform .12s,border-color .2s,box-shadow .2s;position:relative;overflow:hidden}
 .card:active{transform:scale(.97)}
 .card.can{border-color:rgba(255,204,77,.5);box-shadow:0 8px 24px rgba(255,170,40,.13)}
@@ -333,11 +349,14 @@ body.ny .balance{text-shadow:0 4px 24px rgba(0,0,30,.85),0 0 30px rgba(255,170,6
   <!-- ===== ЭКРАН: МАЙНИНГ ===== -->
   <section class="screen" id="mine">
     <h2>Майнинг</h2>
-    <div class="sub">Покупай улучшения — они приносят коины, даже когда ты не в игре (до 3 часов).</div>
+    <div class="sub">Прокачка усиливает тап и весь доход шахты. Карточки приносят коины, даже когда ты не в игре (до 3 часов).</div>
     <div class="mine-head">
       <div><small>Баланс</small><b><i class="ico face"></i><span id="mBal">0</span></b></div>
       <div style="text-align:right"><small>Доход в час</small><b style="color:var(--green)">+<span id="mPph">0</span></b></div>
     </div>
+    <div class="msec">🔥 Прокачка <small id="upSum"></small></div>
+    <div class="ups" id="ups"></div>
+    <div class="msec">⛏️ Карточки</div>
     <div class="cards" id="cards"></div>
   </section>
 
@@ -499,6 +518,15 @@ const LEVELS = [
   {name:'Император', need:1000000000},
 ];
 
+// Прокачка шахты: tap — сколько добавляет к тапу за уровень (эти коины не тратят энергию),
+// pas — сколько добавляет к доходу в час за уровень (0.1 = +10%), base — цена 1-го уровня,
+// mul — во сколько раз дорожает каждый следующий уровень, req — нужный уровень игрока
+const UPS = [
+  {id:'hands', name:'Алмазные руки',      icon:'💎', base:2000,  mul:1.8, tap:2, pas:0,    req:0},
+  {id:'turbo', name:'Турбо-шахта',        icon:'🔥', base:5000,  mul:2,   tap:0, pas:0.10, req:0},
+  {id:'brat',  name:'Братва Кабильджона', icon:'👑', base:30000, mul:2.2, tap:3, pas:0.15, req:2},
+];
+
 // Карточки майнинга: base — цена 1-го уровня, pph — доход в час за 1-й уровень, req — нужный уровень игрока
 const CARDS = [
   {id:'pickaxe', name:'Кирка',            icon:'⛏️', base:100,    pph:10,    req:0},
@@ -584,7 +612,7 @@ const LKEY = KEY + '_' + user.id;
 const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const defaults = () => ({
   balance:0, total:0, taps:0, tapLevel:1, energyLevel:1, energy:1000,
-  cards:{}, tasks:{}, daily:{streak:0,last:''}, refills:{day:'',used:0},
+  cards:{}, ups:{}, tasks:{}, daily:{streak:0,last:''}, refills:{day:'',used:0},
   refApplied:false, sound:true, skin:'kabil', owned:[], lastSeen:Date.now(),
   gameBest:0, bathBest:0, ny:null, pmAsked:false,
 });
@@ -621,12 +649,18 @@ const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(sav
 /* =====================================================
    ИГРОВАЯ ЛОГИКА
    ===================================================== */
-const perTap = () => S.tapLevel + skinBonus();
+const upLvl = u => (S.ups && S.ups[u.id]) || 0;
+const upCost = u => Math.round(u.base * Math.pow(u.mul, upLvl(u)));
+const tapBonus = () => UPS.reduce((s,u)=>s+u.tap*upLvl(u),0);           // прибавка к тапу от прокачки
+const pphMult = () => 1 + UPS.reduce((s,u)=>s+u.pas*upLvl(u),0);        // множитель дохода в час
+const tapEnergy = () => S.tapLevel + skinBonus();                         // сколько энергии тратит тап
+const perTap = () => tapEnergy() + tapBonus();
 const maxEnergy = () => 1000 + (S.energyLevel-1)*500;
 const cardLvl = c => S.cards[c.id] || 0;
 const cardIncome = (c,l) => l<=0 ? 0 : Math.round(c.pph * l * (1 + 0.15*(l-1)));
 const cardCost = (c,l) => Math.round(c.base * Math.pow(1.55, l));
-const pph = () => CARDS.reduce((s,c)=>s+cardIncome(c,cardLvl(c)),0);
+const basePph = () => CARDS.reduce((s,c)=>s+cardIncome(c,cardLvl(c)),0);
+const pph = () => Math.round(basePph() * pphMult());
 const totalCardLevels = () => CARDS.reduce((s,c)=>s+cardLvl(c),0);
 const level = () => { let i=0; LEVELS.forEach((L,k)=>{ if(S.total>=L.need) i=k; }); return i; };
 const tapCost = () => 1000 * Math.pow(2, S.tapLevel-1);
@@ -694,8 +728,19 @@ function renderMine(){
   $('mBal').textContent = fmtBig(S.balance);
   $('mPph').textContent = fmt(pph());
   const pl = level();
+  const tb = tapBonus(), pm = Math.round((pphMult()-1)*100);
+  $('upSum').textContent = (tb || pm) ? `сейчас: +${tb} за тап · +${pm}% в час` : '';
+  $('ups').innerHTML = UPS.map(u => {
+    const l = upLvl(u), cost = upCost(u), locked = pl < u.req, can = !locked && S.balance >= cost;
+    const eff = [u.tap ? `<b>+${u.tap}</b> за тап` : '', u.pas ? `<b>+${Math.round(u.pas*100)}%</b> к доходу в час` : ''].filter(Boolean).join(' · ');
+    return `<div class="up ${locked?'locked':''} ${can?'can':''}" data-up="${u.id}">
+      <div class="u-ico">${locked?'🔒':u.icon}</div>
+      <div class="u-body"><div class="u-name">${u.name}<span class="lv">ур. ${l}</span></div><div class="u-eff">${eff}</div></div>
+      ${locked?`<span class="u-cost no">ур. игрока ${u.req+1}</span>`:`<span class="u-cost ${can?'':'no'}">${COIN}${fmt(cost)}</span>`}
+    </div>`;
+  }).join('');
   $('cards').innerHTML = CARDS.map(c => {
-    const l = cardLvl(c), cost = cardCost(c,l), gain = cardIncome(c,l+1)-cardIncome(c,l);
+    const l = cardLvl(c), cost = cardCost(c,l), gain = Math.round((cardIncome(c,l+1)-cardIncome(c,l)) * pphMult());
     const locked = pl < c.req, can = !locked && S.balance >= cost;
     return `<div class="card ${locked?'locked':''} ${can?'can':''}" data-card="${c.id}">
       <div class="c-top"><div class="c-ico">${locked?'🔒':c.icon}</div>
@@ -753,13 +798,13 @@ const coin = $('coin'), wrap = $('coinWrap');
 let tiltTimer;
 coin.addEventListener('pointerdown', e => {
   e.preventDefault();
-  const t = perTap();
-  if (S.energy < t) {
+  const t = perTap(), en = tapEnergy();
+  if (S.energy < en) {
     coin.classList.remove('shake'); void coin.offsetWidth; coin.classList.add('shake');
     haptic('error'); toast('⚡ Энергия закончилась — подожди или используй буст');
     return;
   }
-  S.energy -= t; S.taps++; earn(t);
+  S.energy -= en; S.taps++; earn(t);
 
   // всплывающее +N
   const wr = wrap.getBoundingClientRect();
@@ -845,7 +890,7 @@ $('cards').addEventListener('click', e => {
   const el = e.target.closest('[data-card]'); if (!el) return;
   const c = CARDS.find(x=>x.id===el.dataset.card);
   if (level() < c.req) { haptic('error'); return toast(`🔒 Откроется на уровне ${c.req+1}`); }
-  const l = cardLvl(c), cost = cardCost(c,l), gain = cardIncome(c,l+1)-cardIncome(c,l);
+  const l = cardLvl(c), cost = cardCost(c,l), gain = Math.round((cardIncome(c,l+1)-cardIncome(c,l)) * pphMult());
   const can = S.balance >= cost;
   sheet({
     icon:c.icon, title:c.name,
@@ -855,6 +900,27 @@ $('cards').addEventListener('click', e => {
       if (!spend(cost)) return;
       S.cards[c.id] = l+1; haptic('success'); toast(`${c.icon} ${c.name} — ур. ${l+1}`);
       closeSheet(); renderMine(); renderTap(); save();
+    }
+  });
+});
+
+$('ups').addEventListener('click', e => {
+  const el = e.target.closest('[data-up]'); if (!el) return;
+  const u = UPS.find(x=>x.id===el.dataset.up);
+  if (level() < u.req) { haptic('error'); return toast(`🔒 Откроется на уровне ${u.req+1}`); }
+  const l = upLvl(u), cost = upCost(u), can = S.balance >= cost;
+  const lines = [];
+  if (u.tap) lines.push(`За тап: <b style="color:var(--green)">+${perTap()} → +${perTap()+u.tap}</b> (энергии тратится столько же)`);
+  if (u.pas) lines.push(`Доход в час: <b style="color:var(--green)">+${fmt(pph())} → +${fmt(Math.round(basePph()*(pphMult()+u.pas)))}</b> (+${Math.round(u.pas*100)}% ко всем карточкам)`);
+  sheet({
+    icon:u.icon, title:u.name,
+    text:`Уровень ${l} → ${l+1}<br>` + lines.join('<br>'),
+    value:fmt(cost), btn: can ? 'Прокачать' : 'Недостаточно коинов', disabled:!can,
+    onAction:() => {
+      if (!spend(cost)) return;
+      if (!S.ups) S.ups = {};
+      S.ups[u.id] = l+1; haptic('success'); toast(`${u.icon} ${u.name} — ур. ${l+1}`);
+      closeSheet(); renderMine(); renderTap(); save(); syncNow();
     }
   });
 });
@@ -2518,7 +2584,7 @@ function syncNow(keepalive){
   const sent = {total:S.total, balance:S.balance};
   syncP = post('/sync', {day:today(), state:{
       total:S.total, balance:S.balance, taps:S.taps, tapLevel:S.tapLevel, energyLevel:S.energyLevel,
-      cards:S.cards, tasks:S.tasks, daily:S.daily, gameBest:S.gameBest||0, bathBest:S.bathBest||0}}, keepalive)
+      cards:S.cards, ups:S.ups||{}, tasks:S.tasks, daily:S.daily, gameBest:S.gameBest||0, bathBest:S.bathBest||0}}, keepalive)
     .then(r => { if (r && r.ok) applySync(r, sent); })
     .catch(() => {})
     .finally(() => { syncP = null; });
@@ -2529,6 +2595,8 @@ function applySync(r, sent){
   S.balance = Math.max(0, r.balance + (S.balance - sent.balance));
   const L = r.levels || {};
   for (const id in (L.cards || {})) S.cards[id] = Math.max(S.cards[id] || 0, L.cards[id]);
+  if (!S.ups) S.ups = {};
+  for (const id in (L.ups || {})) S.ups[id] = Math.max(S.ups[id] || 0, L.ups[id]);
   S.tapLevel = Math.max(S.tapLevel, L.tapLevel || 1); S.energyLevel = Math.max(S.energyLevel, L.energyLevel || 1);
   S.gameBest = Math.max(S.gameBest || 0, r.gameBest || 0); S.bathBest = Math.max(S.bathBest || 0, r.bathBest || 0);
   REF.pending = Math.floor(r.refPending || 0);
