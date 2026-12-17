@@ -233,6 +233,29 @@ h2{font-size:27px;font-weight:850;letter-spacing:-.5px;margin-bottom:4px}
 #bPour:active{transform:scale(.94)}
 #bPour.cd{filter:grayscale(.6) brightness(.75)}
 
+/* ---------- Мини-игра «Пантера: ночная охота» ---------- */
+.pant .gc-art{background:radial-gradient(circle at 80% 28%,#fdf3c8 0 16px,rgba(253,243,200,.2) 17px 30px,transparent 31px),linear-gradient(180deg,#0a1030,#24405f 70%,#14301f 70%)}
+#pArt{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pant .btn.primary{background:linear-gradient(135deg,#8a5cff,#4a2bb8);box-shadow:0 10px 26px rgba(130,90,255,.38),inset 0 1px 0 rgba(255,255,255,.28)}
+#pan{position:fixed;inset:0;z-index:45;display:none;background:#0a1030;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+#pan.show{display:block}
+#pcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.phud{position:absolute;top:0;left:0;right:0;padding:14px 16px 0;display:flex;align-items:center;gap:8px;z-index:2;pointer-events:none}
+.phud .hc{font-size:17px}
+#pLives{color:#ff5c7a;letter-spacing:2px}
+.phud .gx{margin-left:auto;pointer-events:auto}
+.pbars{position:absolute;top:62px;left:16px;right:16px;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:750;color:#fff}
+.pbars div{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px}
+.pbars s{text-decoration:none;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.pbars i{display:block;height:100%;width:0}
+#pBar{background:linear-gradient(90deg,#43a8ff,#8a5cff)}
+#pRage{background:linear-gradient(90deg,#b6ff5a,#ff5ad0)}
+.pctrl{position:absolute;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;z-index:2;max-width:448px;margin:0 auto;pointer-events:none}
+.pctrl button{pointer-events:auto;height:68px;width:46%;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-weight:850;font-size:17px;touch-action:none}
+.pctrl button:active{background:rgba(138,92,255,.55)}
+.pcap{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(20px,6.5vw,30px);font-weight:900;color:#fff;pointer-events:none;padding:0 20px;text-shadow:0 4px 24px rgba(0,0,0,.95);z-index:2;opacity:0;transition:opacity .25s}
+.pcap.on{opacity:1}
+
 /* ---------- Шторка и уведомления ---------- */
 .overlay{position:fixed;inset:0;background:rgba(5,6,12,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .overlay.show{display:flex}
@@ -375,6 +398,16 @@ body.eco *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important
     <div class="sub">Каждый день новые попытки. Чем выше твой уровень — тем дороже монеты в играх.</div>
     <button class="btn ghost" id="gTop" style="width:100%;margin-bottom:14px">🏆 Рейтинг игроков</button>
 
+    <div class="gcard pant">
+      <div class="gc-art"><canvas id="pArt"></canvas></div>
+      <div class="gc-body">
+        <b class="gc-title">Пантера: ночная охота</b>
+        <p>Беги по ночным джунглям: прыгай через брёвна и колючки, скользи под ветками. 10 светлячков — и начинается Ярость!</p>
+        <div class="gc-chips"><span>Бесплатно <b id="pLeft">3</b>/3</span><span>🎟 <b id="pTok">0</b></span><span>🏆 <b id="pBest">0</b> м</span><span>🌙 500 м</span></div>
+        <button class="btn primary" id="pPlay">Охотиться</button>
+      </div>
+    </div>
+
     <div class="gcard run">
       <div class="gc-art"><span class="e2">😡</span><span class="e1">🏃</span><span class="e3">🚪</span></div>
       <div class="gc-body">
@@ -474,6 +507,21 @@ body.eco *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important
   <div class="gsteps" id="hSteps">0</div>
   <div class="gcap" id="hCap"></div>
   <div class="ghint" id="hHint">Жми на ту сторону, где светится следующая ступенька</div>
+</div>
+
+<div id="pan">
+  <canvas id="pcv"></canvas>
+  <div class="phud">
+    <div class="hc"><i class="ico face"></i><span id="pCoins">0</span></div>
+    <div class="hc" id="pLives">❤❤❤</div>
+    <button class="gx" id="pExit">✕</button>
+  </div>
+  <div class="pbars">
+    <div><span>🌙 <b id="pDist">0</b> м</span><s><i id="pBar"></i></s></div>
+    <div><span>🔥 Ярость</span><s><i id="pRage"></i></s></div>
+  </div>
+  <div class="pcap" id="pCap"></div>
+  <div class="pctrl"><button id="pSlide">⬇ Скользить</button><button id="pJump">⬆ Прыжок</button></div>
 </div>
 
 <div id="bath">
@@ -1137,6 +1185,7 @@ function renderGame(){
   $('gPlay').disabled = false; $('gPlay').classList.toggle('shop', left <= 0);
   $('gPlay').textContent = base > 0 ? 'Бежать' : ex > 0 ? 'Бежать за 1 жетон 🎟' : '🎟 Купить жетоны за ⭐';
   renderBath();
+  renderPanther();
 }
 
 const cv = $('cv'), cx = cv.getContext('2d');
@@ -1704,7 +1753,8 @@ function gameLoop(now){
 }
 function gameCrash(err){
   console.error(err);
-  cancelAnimationFrame(raf); cancelAnimationFrame(braf);
+  cancelAnimationFrame(raf); cancelAnimationFrame(braf); cancelAnimationFrame(praf);
+  P = null; $('pan').classList.remove('show');
   G = null; B = null;
   $('play').classList.remove('show'); $('bath').classList.remove('show');
   toast('⚠️ Ошибка игры: ' + (err && err.message ? err.message : err));
@@ -1784,6 +1834,315 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'a') gameStep(-1);
   if (e.key === 'ArrowRight' || e.key === 'd') gameStep(1);
 });
+
+/* =====================================================
+   МИНИ-ИГРА «ПАНТЕРА: НОЧНАЯ ОХОТА»
+   ===================================================== */
+const PAN_PLAYS = 3;        // попыток в день (как в worker.js)
+const PAN_GOAL = 500;       // метров до логова
+const PAN_COIN_MAX = 50;    // не больше стольких монет за забег (сервер рассчитывает на cv*60 с бонусом)
+const PAN_FLIES = 10;       // светлячков до «Ярости»
+
+function panDay(){ if (!S.pan || S.pan.day !== today()) S.pan = {day:today(), plays:0}; return S.pan; }
+function renderPanther(){
+  const g = panDay(), base = Math.max(0, PAN_PLAYS - g.plays), ex = extraPlays(), left = base + ex;
+  $('pLeft').textContent = base;
+  $('pTok').textContent = ex;
+  $('pBest').textContent = S.panBest || 0;
+  $('pPlay').classList.toggle('shop', left <= 0);
+  $('pPlay').textContent = base > 0 ? 'Охотиться' : ex > 0 ? 'Охотиться за 1 жетон 🎟' : '🎟 Купить жетоны за ⭐';
+  const c = $('pArt'), w = c.clientWidth, h = c.clientHeight;
+  if (w && h) {                                              // пантера на карточке игры
+    const d = Math.min(window.devicePixelRatio || 1, 2); c.width = w * d; c.height = h * d;
+    const g2 = c.getContext('2d'); g2.setTransform(d, 0, 0, d, 0, 0); g2.clearRect(0, 0, w, h);
+    drawPanther(g2, w * 0.5, h - 14, h / 150, {phase:1.1, air:0, slide:0, rage:false, hat:isNY()});
+  }
+}
+
+const pcv = $('pcv'), px2 = pcv.getContext('2d');
+let P = null, praf = 0;
+const PV = {};                                               // размеры сцены в пикселях
+
+function panLayout(){
+  const d = Math.min(window.devicePixelRatio || 1, isEco() ? 1 : 2), W = innerWidth, H = innerHeight;
+  pcv.width = W * d; pcv.height = H * d; px2.setTransform(d, 0, 0, d, 0, 0);
+  const K = Math.min(W / 400, H / 640, 1.6);
+  Object.assign(PV, {W, H, K, ground:H * 0.72, x:Math.min(W * 0.24, 150 * K)});
+}
+
+/* Пантера. (x, y) — точка на земле под серединой тела, K — масштаб */
+function drawPanther(g, x, y, K, o){
+  g.save(); g.translate(x, y); g.scale(K, K);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const sl = o.slide, air = o.air, ph = o.phase;
+  const bob = air || sl ? 0 : Math.abs(Math.sin(ph)) * 4;
+  const by = -46 + sl * 22 - bob;                            // высота туловища
+  const body = o.rage ? '#2a1050' : '#14111f', far = o.rage ? '#1c0a38' : '#0b0912';
+  if (o.rage) { g.shadowColor = '#b36bff'; g.shadowBlur = 22; }
+
+  const leg = (hx, hy, off, front, color) => {
+    let fx, fy, kx, ky;
+    if (sl > 0.5)      { fx = hx + (front ? 34 : 22); fy = -5;  kx = hx + 8;  ky = -12; }
+    else if (air)      { fx = hx + (front ? 30 : -34); fy = hy + 26; kx = hx + (front ? 12 : -8); ky = hy + 22; }
+    else {
+      const a = ph + off;
+      fx = hx + Math.cos(a) * 25; fy = -4 - Math.max(0, Math.sin(a)) * 18;
+      kx = (hx + fx) / 2 + (front ? 6 : -10); ky = (hy + fy) / 2 + 2;
+    }
+    g.strokeStyle = color; g.lineWidth = 13; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(kx, ky, fx, fy); g.stroke();
+    g.fillStyle = color; g.beginPath(); g.ellipse(fx + 4, fy, 9, 5.5, 0, 0, 7); g.fill();
+  };
+  leg(-30, by + 6, Math.PI + 0.9, false, far); leg(30, by + 6, 0.9, true, far);
+
+  // хвост
+  const tw = Math.sin(ph * 0.6) * 9;
+  g.strokeStyle = body; g.lineWidth = 9; g.beginPath(); g.moveTo(-42, by - 4);
+  g.bezierCurveTo(-72, by + 6 + tw, -86, by - 16 - tw, -82 - air * 8, by - 38 + tw + sl * 30); g.stroke();
+
+  // туловище: мощная грудь, поджарый живот
+  g.fillStyle = body; g.beginPath();
+  g.moveTo(-46, by - 4);
+  g.bezierCurveTo(-38, by - 24, -12, by - 16, 6, by - 19);
+  g.bezierCurveTo(30, by - 28, 50, by - 16, 46, by);
+  g.bezierCurveTo(42, by + 20, 20, by + 19, 2, by + 11);
+  g.bezierCurveTo(-18, by + 6, -46, by + 22, -46, by - 4);
+  g.fill();
+  g.shadowBlur = 0;
+  g.strokeStyle = o.rage ? 'rgba(220,170,255,.85)' : 'rgba(150,130,255,.55)'; g.lineWidth = 2;   // лунный блик по спине
+  g.beginPath(); g.moveTo(-43, by - 11); g.bezierCurveTo(-34, by - 23, -12, by - 16, 6, by - 19); g.bezierCurveTo(22, by - 24, 34, by - 23, 40, by - 17); g.stroke();
+
+  leg(-32, by + 6, Math.PI, false, body); leg(28, by + 6, 0, true, body);
+
+  // голова
+  const hx = 54 + sl * 6, hy = by - 16 + sl * 8;
+  g.strokeStyle = body; g.lineWidth = 22; g.beginPath(); g.moveTo(34, by - 6); g.lineTo(hx - 4, hy + 2); g.stroke();
+  g.fillStyle = body;
+  for (const [ex, c] of [[-9, far], [5, body]]) {            // уши
+    g.fillStyle = c; g.beginPath(); g.moveTo(hx + ex - 7, hy - 10); g.quadraticCurveTo(hx + ex - 4, hy - 30, hx + ex + 7, hy - 14); g.fill();
+  }
+  g.fillStyle = body; g.beginPath(); g.ellipse(hx, hy, 19, 17, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(hx + 14, hy + 5, 12, 9, 0.1, 0, 7); g.fill();     // морда
+  g.fillStyle = 'rgba(140,110,200,.35)'; g.beginPath(); g.ellipse(hx + 17, hy + 8, 7, 4.5, 0, 0, 7); g.fill();
+  g.fillStyle = '#e58aa8'; g.beginPath(); g.ellipse(hx + 24, hy + 2, 3.2, 2.4, 0, 0, 7); g.fill();   // нос
+  g.strokeStyle = 'rgba(230,230,255,.45)'; g.lineWidth = 0.9;                 // усы
+  for (const d of [-2, 3, 8]) { g.beginPath(); g.moveTo(hx + 16, hy + 7); g.lineTo(hx + 34, hy + 5 + d); g.stroke(); }
+  g.shadowColor = o.rage ? '#ff5ad0' : '#c8ff5a'; g.shadowBlur = 10;          // глаза
+  g.fillStyle = o.rage ? '#ff7ade' : '#d8ff6a';
+  g.beginPath(); g.ellipse(hx + 7, hy - 4, 5, 3.2, -0.25, 0, 7); g.fill();
+  g.shadowBlur = 0; g.fillStyle = '#0b0912'; g.fillRect(hx + 7.4, hy - 7, 1.8, 6);
+  if (o.hat) {                                                               // новогодняя шапка
+    g.fillStyle = '#d52436'; g.beginPath(); g.moveTo(hx - 15, hy - 15); g.quadraticCurveTo(hx - 6, hy - 44, hx - 28, hy - 32); g.quadraticCurveTo(hx - 8, hy - 26, hx + 12, hy - 15); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(hx - 2, hy - 15, 16, 4.5, 0.05, 0, 7); g.fill();
+    g.beginPath(); g.arc(hx - 29, hy - 32, 5, 0, 7); g.fill();
+  }
+  g.restore();
+}
+
+function startPanther(){
+  if (expired) return toast('🔄 Перезайди в игру — коины сейчас не сохраняются');
+  const g = panDay();
+  if (g.plays >= PAN_PLAYS) {
+    if (extraPlays() <= 0) return openBoost();
+    S.packs.plU = (S.packs.plU || 0) + 1;
+  }
+  g.plays++; save();
+  initAudio(); if (actx && actx.state === 'suspended') actx.resume();
+  $('pan').classList.add('show'); panLayout();
+  P = {t:0, last:performance.now(), phase:'run', end:'', endT:0, dist:0, speed:300, run:0,
+       y:0, vy:0, jumps:0, slideT:0, hold:false, slide:0, lives:3, safe:0, coins:0, flies:0, rage:0,
+       items:[], nextAt:520, floats:[], ny:isNY(), shake:0,
+       stars:Array.from({length:60}, () => [Math.random(), Math.random() * 0.55, 0.5 + Math.random() * 1.5]),
+       snow:Array.from({length:40}, () => [Math.random(), Math.random(), 0.05 + Math.random() * 0.08])};
+  panHud(); panCap('Тап — прыжок, ⬇ — скользить');
+  cancelAnimationFrame(praf); praf = requestAnimationFrame(panLoop);
+}
+let panCapTimer;
+function panCap(t){
+  const el = $('pCap'); el.textContent = t; el.classList.add('on');
+  clearTimeout(panCapTimer); panCapTimer = setTimeout(() => el.classList.remove('on'), 1600);
+}
+function panJump(){
+  if (!P || P.phase !== 'run' || P.jumps >= 2) return;
+  P.vy = P.jumps ? 560 : 660; P.jumps++; P.slideT = 0; haptic('light');
+  noise(0.12, 700, 0.8, 0.18);
+}
+function panSlide(on){
+  if (!P || P.phase !== 'run') { return; }
+  P.hold = on;
+  if (on) { P.slideT = 0.55; if (P.y > 0) P.vy = Math.min(P.vy, -700); haptic('light'); }
+}
+
+/* Препятствия и добыча. Позиция x — в «игровых пикселях» вперёд от пантеры */
+function panSpawn(){
+  const r = Math.random(), x = 700;
+  if (r < 0.34)      P.items.push({k:'log',    x, w:54, lo:0,  hi:40});
+  else if (r < 0.54) P.items.push({k:'thorn',  x, w:46, lo:0,  hi:56});
+  else if (r < 0.80) P.items.push({k:'branch', x, w:90, lo:50, hi:400});   // только проскользнуть
+  else for (let i = 0; i < 5; i++) P.items.push({k:'coin', x:x + i * 44, w:24, lo:40 + Math.sin(i / 4 * Math.PI) * 90, hi:0});
+  const last = P.items[P.items.length - 1];
+  if (last.k !== 'coin') {
+    const high = last.k !== 'branch';
+    for (let i = 0; i < 3; i++) P.items.push({k:'coin', x:x - 40 + i * 44 + (high ? 0 : 20), w:24, lo:high ? (last.hi + 45 + (i === 1 ? 22 : 0)) : 8, hi:0});
+  }
+  if (Math.random() < 0.7) for (let i = 0; i < 2; i++) P.items.push({k:'fly', x:x + 250 + i * 55, w:20, lo:20 + Math.random() * 120, hi:0});
+  P.nextAt = 420 + Math.random() * 190 + P.speed * 0.25;
+}
+function panUpdate(dt){
+  P.t += dt;
+  if (P.phase === 'end') { P.endT += dt; if (P.endT > 1.3) panEnd(P.end); return; }
+  const rage = P.rage > 0;
+  P.speed = Math.min(520, 300 + P.dist * 0.45) * (rage ? 1.25 : 1);
+  const step = P.speed * dt;
+  P.dist += step / 30; P.run += dt * P.speed / 26; P.rage = Math.max(0, P.rage - dt);
+  P.safe = Math.max(0, P.safe - dt); P.shake = Math.max(0, P.shake - dt * 3);
+  // прыжок и скольжение
+  if (P.y > 0 || P.vy > 0) { P.vy -= 1900 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; P.jumps = 0; } }
+  P.slideT = Math.max(0, P.slideT - dt);
+  const sliding = P.y <= 0 && (P.slideT > 0 || P.hold);
+  P.slide += ((sliding ? 1 : 0) - P.slide) * Math.min(1, dt * 18);
+  // объекты
+  P.nextAt -= step; if (P.nextAt <= 0 && P.dist < PAN_GOAL - 25) panSpawn();
+  const bot = P.y + 4, top = P.y + (sliding ? 40 : 76);      // хитбокс пантеры по высоте
+  for (const it of P.items) {
+    it.x -= step;
+    if (it.gone) continue;
+    if (it.k === 'coin' || it.k === 'fly') {
+      if (Math.abs(it.x - 10) < 52 && it.lo > bot - 24 && it.lo < top + 24) {
+        it.gone = true;
+        if (it.k === 'coin') {
+          const before = P.coins;
+          P.coins = Math.min(PAN_COIN_MAX, P.coins + (rage ? 2 : 1));
+          if (P.coins > before) { P.floats.push({t:0, y:it.lo, s:'+' + fmt((P.coins - before) * coinValue())}); playTap(); }
+        } else if (!rage) {
+          sfx(900 + P.flies * 60, 0.09, 0.14, 'triangle');
+          if (++P.flies >= PAN_FLIES) { P.flies = 0; P.rage = 6; panCap('🔥 ЯРОСТЬ! Монеты ×2'); haptic('success'); sfx(110, 0.8, 0.4, 'sawtooth', 2.5); }
+        }
+      }
+    } else if (Math.abs(it.x - 8) < it.w / 2 + 40 && top > it.lo && bot < it.hi) {
+      if (rage) { it.gone = true; P.shake = 0.6; noise(0.18, 400, 0.7, 0.4); haptic('medium'); }
+      else if (P.safe <= 0) {
+        P.lives--; P.safe = 1.4; P.shake = 1; haptic('error'); sfx(130, 0.35, 0.4, 'sawtooth', 0.5);
+        if (P.lives <= 0) { P.phase = 'end'; P.end = 'caught'; panCap('💫 Пантера выбилась из сил'); }
+      }
+    }
+  }
+  P.items = P.items.filter(it => it.x > -300 && !(it.gone && (it.k === 'coin' || it.k === 'fly')));
+  for (const f of P.floats) f.t += dt; P.floats = P.floats.filter(f => f.t < 0.8);
+  if (P.phase === 'run' && P.dist >= PAN_GOAL) {
+    P.dist = PAN_GOAL; P.phase = 'end'; P.end = 'win'; panCap('🌙 Логово! Охота удалась'); haptic('success');
+    sfx(523, 0.15, 0.25, 'triangle'); setTimeout(() => sfx(784, 0.35, 0.25, 'triangle'), 160);
+  }
+}
+
+function panDraw(){
+  const g = px2, {W, H, K, ground, x} = PV, sc = P.dist * 30 * K;
+  const sky = g.createLinearGradient(0, 0, 0, ground);
+  sky.addColorStop(0, P.rage > 0 ? '#2b0a45' : '#0a1030'); sky.addColorStop(1, P.rage > 0 ? '#7a2168' : '#24405f');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff';
+  for (const [sx, sy, r] of P.stars) { g.globalAlpha = 0.35 + 0.35 * Math.sin(P.t * 2 + sx * 40); g.fillRect(sx * W, sy * H, r, r); }
+  g.globalAlpha = 1;
+  g.fillStyle = '#fdf3c8'; g.shadowColor = '#fdf3c8'; g.shadowBlur = 40; g.beginPath(); g.arc(W * 0.78, H * 0.2, 34 * K, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.save();
+  if (P.shake > 0) g.translate((Math.random() - .5) * 10 * P.shake, (Math.random() - .5) * 10 * P.shake);
+  // джунгли в два слоя
+  for (const [speed, gap, h, col] of [[0.18, 90, 190, '#132c45'], [0.45, 130, 130, '#0b1d2c']]) {
+    const off = (sc * speed) % (gap * K), first = Math.floor(sc * speed / (gap * K));
+    g.fillStyle = col;
+    for (let i = -1; i * gap * K - off < W + gap * K; i++) {
+      const n = i + first, tx = i * gap * K - off, th = (h + ((n * 73 % 60) + 60) % 60) * K;
+      g.fillRect(tx - 5 * K, ground - th, 10 * K, th);
+      for (const [dx, dy, r] of [[0, 0, 46], [-30, 22, 32], [32, 26, 34]]) { g.beginPath(); g.arc(tx + dx * K, ground - th + dy * K, r * K, 0, 7); g.fill(); }
+    }
+  }
+  g.fillStyle = P.ny ? '#dfe9f7' : '#14301f'; g.fillRect(-10, ground, W + 20, 12 * K);
+  g.fillStyle = '#07110c'; g.fillRect(-10, ground + 12 * K, W + 20, H - ground);
+  g.fillStyle = P.ny ? '#dfe9f7' : '#1d4a2b';
+  const go = sc % (26 * K);
+  for (let gx = -go; gx < W + 20; gx += 26 * K) { g.beginPath(); g.moveTo(gx, ground + 1); g.lineTo(gx + 5 * K, ground - 9 * K); g.lineTo(gx + 10 * K, ground + 1); g.fill(); }
+  // препятствия и добыча
+  for (const it of P.items) {
+    const ix = x + it.x * K, w = it.w * K;
+    if (ix < -w * 2 || ix > W + w * 2 || (it.gone && it.k !== 'log')) { if (it.gone || ix < -w * 2 || ix > W + w * 2) continue; }
+    if (it.k === 'log') {
+      g.fillStyle = '#7a4a26'; g.beginPath(); g.ellipse(ix, ground - 20 * K, w / 2, 20 * K, 0, 0, 7); g.fill();
+      g.strokeStyle = '#d9a066'; g.lineWidth = 2 * K; for (const r of [6, 12]) { g.beginPath(); g.ellipse(ix, ground - 20 * K, r * 1.2 * K, r * K, 0, 0, 7); g.stroke(); }
+    } else if (it.k === 'thorn') {
+      g.fillStyle = '#7d2f4f';
+      for (let i = 0; i < 5; i++) { const bx0 = ix - w / 2 + i * w / 5; g.beginPath(); g.moveTo(bx0 - 4 * K, ground); g.lineTo(bx0 + w / 10, ground - (i % 2 ? 56 : 40) * K); g.lineTo(bx0 + w / 5 + 4 * K, ground); g.fill(); }
+      g.fillStyle = '#ff6f8e'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(ix - w / 3 + i * w / 4.5, ground - (14 + i % 2 * 14) * K, 3 * K, 0, 7); g.fill(); }
+    } else if (it.k === 'branch') {
+      const y = ground - it.lo * K;
+      g.strokeStyle = '#6b4426'; g.lineWidth = 24 * K; g.lineCap = 'round'; g.beginPath(); g.moveTo(ix - w / 2, y - 14 * K); g.lineTo(ix + w / 2, y - 14 * K); g.stroke();
+      g.lineWidth = 14 * K; g.beginPath(); g.moveTo(ix, y - 20 * K); g.lineTo(ix + 14 * K, -20); g.stroke();
+      g.fillStyle = '#2f7a45'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(ix - w / 2 + 8 * K + i * w / 4.5, y - 26 * K, 16 * K, 9 * K, i, 0, 7); g.fill(); }
+      g.fillStyle = '#ffcc4d'; g.font = `900 ${16 * K}px sans-serif`; g.textAlign = 'center'; g.fillText('▼', ix, y - 44 * K);
+    } else if (it.k === 'coin') {
+      const y = ground - it.lo * K, sq = Math.abs(Math.cos(P.t * 4 + it.x / 60)) * 0.7 + 0.3;
+      g.fillStyle = '#ffcc4d'; g.beginPath(); g.ellipse(ix, y, 12 * K * sq, 12 * K, 0, 0, 7); g.fill();
+      g.strokeStyle = '#b8791a'; g.lineWidth = 2.5 * K; g.stroke();
+    } else {
+      const y = ground - it.lo * K + Math.sin(P.t * 6 + it.x / 30) * 5 * K;
+      g.shadowColor = '#b6ff5a'; g.shadowBlur = 16; g.fillStyle = '#e4ffb0'; g.beginPath(); g.arc(ix, y, 4.5 * K, 0, 7); g.fill(); g.shadowBlur = 0;
+    }
+  }
+  // логово в конце пути
+  const den = x + (PAN_GOAL - P.dist) * 30 * K + 70 * K;
+  if (den < W + 160 * K) {
+    g.fillStyle = '#3a3550'; g.beginPath(); g.arc(den, ground, 100 * K, Math.PI, 0); g.fill();
+    g.fillStyle = '#05040a'; g.beginPath(); g.arc(den, ground, 62 * K, Math.PI, 0); g.fill();
+  }
+  if (P.safe <= 0 || Math.floor(P.t * 12) % 2) drawPanther(g, x, ground - P.y * K, K, {phase:P.run, air:P.y > 2 ? 1 : 0, slide:P.slide, rage:P.rage > 0, hat:P.ny});
+  g.textAlign = 'center'; g.font = `900 ${18 * K}px -apple-system,Segoe UI,Roboto,sans-serif`; g.fillStyle = '#ffe27a';
+  for (const f of P.floats) { g.globalAlpha = Math.max(0, 1 - f.t / 0.8); g.fillText(f.s, x + 20 * K, ground - (f.y + 40 + f.t * 60) * K); }
+  g.globalAlpha = 1;
+  if (P.ny) { g.fillStyle = 'rgba(255,255,255,.8)'; for (const [sx, sy, v] of P.snow) { g.beginPath(); g.arc(((sx - P.t * 0.08) % 1 + 1) % 1 * W, (sy + P.t * v) % 1 * H, 1.8, 0, 7); g.fill(); } }
+  g.restore();
+}
+function panHud(){
+  $('pCoins').textContent = P.coins;
+  $('pLives').textContent = '❤'.repeat(P.lives) + '♡'.repeat(3 - P.lives);
+  $('pDist').textContent = Math.floor(P.dist);
+  $('pBar').style.width = (P.dist / PAN_GOAL * 100) + '%';
+  $('pRage').style.width = (P.rage > 0 ? P.rage / 6 * 100 : P.flies / PAN_FLIES * 100) + '%';
+}
+function panLoop(now){
+  if (!P) return;
+  try {
+    const dt = Math.min(0.033, Math.max(0, (now - P.last) / 1000)); P.last = now;
+    panUpdate(dt);
+    if (!P) return;                                          // забег закончился
+    panDraw(); panHud();
+    praf = requestAnimationFrame(panLoop);
+  } catch(err) { gameCrash(err); }
+}
+function panEnd(kind){
+  cancelAnimationFrame(praf);
+  const win = kind === 'win', cv_ = coinValue(), bonus = win ? cv_ * 10 : 0;
+  const reward = P.coins * cv_ + bonus, dist = Math.floor(P.dist), coins = P.coins;
+  if (reward > 0) earn(reward);
+  const record = dist > (S.panBest || 0); if (record) S.panBest = dist;
+  P = null; $('pan').classList.remove('show'); $('pCap').classList.remove('on');
+  save(); renderTap(); renderGame(); syncNow();
+  const T = {win:['🐆', 'Пантера добралась до логова!'], caught:['💫', 'Пантера выбилась из сил'], quit:['🚪', 'Охота прервана']}[kind];
+  sheet({icon:T[0], title:T[1],
+         text:`Пройдено: <b>${dist}/${PAN_GOAL} м</b> · Монет: <b>${coins}</b>` + (bonus ? `<br>Бонус за логово: <b>+${fmt(bonus)}</b>` : '') + (record ? '<br>🏆 Новый рекорд!' : ''),
+         value:fmt(reward), btn:'Забрать'});
+}
+
+$('pPlay').onclick = () => { try { startPanther(); } catch(err) { gameCrash(err); } };
+pcv.addEventListener('pointerdown', e => { e.preventDefault(); panJump(); });
+$('pSlide').addEventListener('pointerdown', e => { e.preventDefault(); panSlide(true); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('pSlide').addEventListener(ev, () => panSlide(false));
+$('pJump').addEventListener('pointerdown', e => { e.preventDefault(); panJump(); });
+$('pExit').onclick = () => { if (P && P.phase === 'run') panEnd('quit'); };
+window.addEventListener('resize', () => { if (P) panLayout(); });
+document.addEventListener('keydown', e => {
+  if (!P) return;
+  if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) panJump(); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); panSlide(true); }
+});
+document.addEventListener('keyup', e => { if (P && e.key === 'ArrowDown') panSlide(false); });
 
 /* =====================================================
    МИНИ-ИГРА «БАНЯ КОЧ БРАТАНА»
@@ -3038,7 +3397,7 @@ function nyFrame(now){
   requestAnimationFrame(nyFrame);
   if (now - NYBG.last < 33) return;                                   // ~30 кадров в секунду
   const dt = Math.min(.1, (now - NYBG.last) / 1000); NYBG.last = now;
-  if (document.hidden || $('play').classList.contains('show') || $('bath').classList.contains('show')) return;
+  if (document.hidden || $('play').classList.contains('show') || $('bath').classList.contains('show') || $('pan').classList.contains('show')) return;
   const g = NYBG.g, {W, H} = NYBG, t = now / 1000;
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.clearRect(0, 0, W, H); g.drawImage(NYBG.st, 0, 0, W, H);
